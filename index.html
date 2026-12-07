@@ -20,6 +20,19 @@ select{background:var(--card);color:var(--txt);border:1px solid var(--line);bord
 .big{font-size:15px;margin:6px 0}.w{color:var(--g);font-weight:700}.l{color:var(--r);font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:#111827;border:1px solid var(--line);border-radius:10px;padding:10px}.stat b{font-size:22px;display:block}
 small{color:var(--mut)}
+td.wrap,th.wrap{white-space:normal}.sub{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:1px}
+.num{text-align:right}.chips{display:flex;gap:10px;flex-wrap:wrap}.wk{display:flex;gap:3px;align-items:center}
+.wk>span.lbl{font-size:11px;color:var(--mut);margin-right:2px}
+.c{display:inline-block;min-width:22px;text-align:center;padding:2px 5px;border-radius:6px;font-size:12px;font-weight:700}
+.c.W{background:#123d27;color:var(--g)}.c.L{background:#45161d;color:var(--r)}
+.pbar{height:4px;background:#26304a;border-radius:3px;margin-top:4px}.pbar>i{display:block;height:100%;border-radius:3px;background:var(--g)}
+h2.sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+@media (max-width:640px){
+ .wrap{padding:12px}h1{font-size:18px}.card{padding:10px;border-radius:10px}
+ th,td{padding:7px 4px;font-size:13px}th{font-size:11px}
+ .hide-m{display:none}[data-m]{display:block!important}[data-m] .pill{margin-top:3px}.grid{grid-template-columns:1fr 1fr;gap:8px}.stat b{font-size:18px}
+ select{max-width:100%}
+}
 </style>
 </head>
 <body><div class="wrap">
@@ -29,7 +42,7 @@ small{color:var(--mut)}
 <div class="card"><h2>Standings & odds</h2><div id="standings"></div>
 <small>Record includes the weekly median game. Tiebreaker: points for. Dashed line = playoff cut. Click a team to see its scenarios.</small></div>
 
-<div class="card"><h2>Scenarios for <select id="teamSel"></select></h2><div id="team"></div></div>
+<div class="card"><h2 class="sel">Scenarios for <select id="teamSel"></select></h2><div id="team"></div></div>
 
 <div class="card"><h2>How it works</h2><small>Pulls rosters, matchups, the NFL schedule and Sleeper projections live from the Sleeper API, then simulates the rest of the regular season <span id="nsim"></span> times. Points already scored are locked in. Players still to play get their Sleeper projection (half-PPR league scoring) with random variance. Future weeks use each team's best projected lineup. "Clinched" and "Eliminated" labels are mathematical proofs that hold in any outcome, not just the simulations. Percentages are estimates. Refresh the page to update.</small></div>
 </div>
@@ -82,7 +95,7 @@ async function main(){
     Object.values(byM).forEach(p=>{if(p.length===2)games.push(p)});
     W.push({w,live,mean,sd,done,games});
   }
-  document.getElementById('sub').textContent=`Through week ${lastScored} final${W[0]?.live?`, week ${W[0].w} live`:''}. Regular season ends week ${regEnd}. Top ${nPO} make playoffs${nByes?`, top ${nByes} get a bye`:''}. Updated ${new Date().toLocaleString()}.`;
+  document.getElementById('sub').textContent=`Through week ${lastScored} final${W[0]?.live?`, week ${W[0].w} live`:''}. Regular season ends week ${regEnd}. Top ${nPO} make playoffs${nByes?`, ${nByes===1?"1 team gets":"top "+nByes+" get"} a bye`:''}. Updated ${new Date().toLocaleString()}.`;
   document.getElementById('nsim').textContent=NSIM.toLocaleString();
 
   // ---- Monte Carlo ----
@@ -121,11 +134,12 @@ async function main(){
 
   // ---- Render standings ----
   const order=rank(T.map(t=>t.w),T.map(t=>t.pf));
-  let h='<table><tr><th>#</th><th>Team</th><th>Record</th><th>PF</th><th>Playoffs</th><th></th>'+(nByes?'<th>Bye</th>':'')+'<th>Status</th></tr>';
+  let h='<table><tr><th>#</th><th class="wrap">Team</th><th class="hide-m">Record</th><th class="hide-m num">PF</th><th class="num">Playoffs</th>'+(nByes?'<th class="num">Bye</th>':'')+'<th class="hide-m">Status</th></tr>';
   order.forEach((i,k)=>{const t=T[i],p=po[i]/NSIM,b=bye[i]/NSIM,st=status[i];
     const pill=st==='bye'?'<span class="pill by">Clinched bye</span>':st==='clinched'?'<span class="pill cl">Clinched</span>':st==='elim'?'<span class="pill el">Eliminated</span>':p>0.999?'<span class="pill al">Virtually in</span>':p<0.001?'<span class="pill al">Virtually out</span>':'';
-    h+=`<tr class="click ${k===nPO-1?'cut':''} ${t.name===sel?'me':''}" onclick="pick(${i})"><td>${k+1}</td><td><b>${t.name}</b>${t.team?` <span class="mut">${t.team}</span>`:''}</td><td>${t.w}-${t.l}${t.t?'-'+t.t:''}</td><td>${t.pf.toFixed(1)}</td>
-    <td>${st==='clinched'||st==='bye'?'100%':st==='elim'?'0%':pct(p)}</td><td><div class="bar"><i style="width:${p*100}%"></i></div></td>${nByes?`<td>${st==='bye'?'100%':st==='nobye'||st==='elim'?'0%':pct(b)}</td>`:''}<td>${pill}</td></tr>`});
+    const rec=`${t.w}-${t.l}${t.t?'-'+t.t:''}`;
+    h+=`<tr class="click ${k===nPO-1?'cut':''} ${t.name===sel?'me':''}" onclick="pick(${i})"><td>${k+1}</td><td class="wrap"><b>${t.name}</b>${t.team?`<span class="sub">${t.team}</span>`:''}<span class="sub" style="display:none" data-m>${rec} · ${t.pf.toFixed(1)} PF</span><span data-m style="display:none">${pill}</span></td><td class="hide-m">${rec}</td><td class="hide-m num">${t.pf.toFixed(1)}</td>
+    <td class="num"><b>${st==='clinched'||st==='bye'?'100%':st==='elim'?'0%':pct(p)}</b><div class="pbar"><i style="width:${p*100}%"></i></div></td>${nByes?`<td class="num">${st==='bye'?'100%':st==='nobye'||st==='elim'?'0%':pct(b)}</td>`:''}<td class="hide-m">${pill}</td></tr>`});
   document.getElementById('standings').innerHTML=h+'</table>';
 
   // ---- Team view ----
@@ -142,16 +156,17 @@ async function main(){
       W.map(wk=>{const g=wk.games.find(g=>g.includes(i));if(!g)return'';const o=g[0]===i?g[1]:g[0];return `<div class="stat"><small>Wk ${wk.w}${wk.live?' (live)':''} vs ${T[o].name}</small><b>${wk.mean[i].toFixed(1)} – ${wk.mean[o].toFixed(1)}</b><small>${wk.live?'current + remaining projected':'projected'}</small></div>`}).join('')+'</div>';
     // own-outcome table
     const rows=[...ownKey[i].entries()].sort((a,b)=>b[0].split('W').length-a[0].split('W').length||a[0].localeCompare(b[0]));
-    h+=`<h2 style="margin-top:16px">What ${t.name} needs</h2><table><tr>${labels.map(l=>`<th>${l}</th>`).join('')}<th>Chance it happens</th><th>Playoffs</th>${nByes?'<th>Bye</th>':''}</tr>`;
-    for(const [k,[n,a,c]] of rows){if(n/NSIM<0.001)continue;h+='<tr>'+[...k].map(ch=>`<td class="${ch==='W'?'w':'l'}">${ch==='W'?'Win':'Loss'}</td>`).join('')+`<td class="mut">${pct(n/NSIM)}</td><td><b>${pct(a/n)}</b></td>${nByes?`<td>${pct(c/n)}</td>`:''}</tr>`}
+    h+=`<h2 style="margin-top:16px">What ${t.name} needs</h2><table><tr><th class="wrap">Results (H2H / vs median)</th><th class="num">Likely</th><th class="num">Playoffs</th>${nByes?'<th class="num">Bye</th>':''}</tr>`;
+    for(const [k,[n,a,c]] of rows){if(n/NSIM<0.001)continue;const per=median?2:1;let chips='<div class="chips">';W.forEach((wk,wi)=>{chips+=`<span class="wk"><span class="lbl">Wk${wk.w}</span>`+[...k.slice(wi*per,wi*per+per)].map(ch=>`<span class="c ${ch}">${ch}</span>`).join('')+'</span>'});chips+='</div>';
+      h+=`<tr><td class="wrap">${chips}</td><td class="num mut">${pct(n/NSIM)}</td><td class="num"><b>${pct(a/n)}</b></td>${nByes?`<td class="num">${pct(c/n)}</td>`:''}</tr>`}
     h+='</table><small>Odds under each combination of your own remaining results (combos under 0.1% likely are hidden). Points-for tiebreaks are why the same record can produce different odds.</small>';
     // root-for
     const rf=[];allG.forEach((g,gi)=>{if(g.a===i||g.b===i)return;const A=gc[gi],o=i*4;if(A[o]<NSIM*0.01||A[o+2]<NSIM*0.01)return;
       const pa=A[o+1]/A[o],pb=A[o+3]/A[o+2];rf.push({wk:W[g.wi].w,a:g.a,b:g.b,pa,pb,d:Math.abs(pa-pb)})});
     rf.sort((x,y)=>y.d-x.d);
-    h+=`<h2 style="margin-top:16px">Who to root for</h2><table><tr><th>Week</th><th>Root for</th><th>Over</th><th>Your odds if they win</th><th>If they lose</th><th>Swing</th></tr>`;
+    h+=`<h2 style="margin-top:16px">Who to root for</h2><table><tr><th>Wk</th><th class="wrap">Root for</th><th class="num">If they win</th><th class="num">If they lose</th></tr>`;
     rf.filter(r=>r.d>=0.002).forEach(r=>{const good=r.pa>=r.pb?r.a:r.b,bad=good===r.a?r.b:r.a,pg=Math.max(r.pa,r.pb),pl=Math.min(r.pa,r.pb);
-      h+=`<tr><td>${r.wk}</td><td class="w">${T[good].name}</td><td>${T[bad].name}</td><td>${pct(pg)}</td><td>${pct(pl)}</td><td>${(r.d*100).toFixed(1)} pts</td></tr>`});
+      h+=`<tr><td>${r.wk}</td><td class="wrap"><b class="w">${T[good].name}</b><span class="sub">over ${T[bad].name}</span></td><td class="num"><b>${pct(pg)}</b></td><td class="num">${pct(pl)}</td></tr>`});
     h+='</table><small>Only matchups still realistically in doubt (each side wins at least 1% of sims).</small>'
     if(!rf.some(r=>r.d>=0.002))h+='<p class="mut">No other matchup moves your odds meaningfully.</p>';
     document.getElementById('team').innerHTML=h;
