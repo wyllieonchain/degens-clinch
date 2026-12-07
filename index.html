@@ -39,7 +39,7 @@ const LID=qs.get('league')||'1312935895497736192';
 const NSIM=+(qs.get('n')||20000);
 const API='https://api.sleeper.app/v1', API2='https://api.sleeper.com';
 const j=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
-const pct=x=>x>=0.9995?'>99.9%':x<=0.0005&&x>0?'<0.1%':(x*100).toFixed(x<0.1?1:0)+'%';
+const pct=x=>x>0.999?'>99.9%':x<0.001&&x>0?'<0.1%':(x*100).toFixed(x<0.1||x>0.9?1:0)+'%';
 function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 const FLEXOK={FLEX:['RB','WR','TE'],SUPER_FLEX:['QB','RB','WR','TE'],REC_FLEX:['WR','TE'],WRRB_FLEX:['WR','RB']};
 function fpts(stats,sc){let s=0;for(const k in sc)if(stats[k])s+=sc[k]*stats[k];return s}
@@ -143,8 +143,8 @@ async function main(){
     // own-outcome table
     const rows=[...ownKey[i].entries()].sort((a,b)=>b[0].split('W').length-a[0].split('W').length||a[0].localeCompare(b[0]));
     h+=`<h2 style="margin-top:16px">What ${t.name} needs</h2><table><tr>${labels.map(l=>`<th>${l}</th>`).join('')}<th>Chance it happens</th><th>Playoffs</th>${nByes?'<th>Bye</th>':''}</tr>`;
-    for(const [k,[n,a,c]] of rows){h+='<tr>'+[...k].map(ch=>`<td class="${ch==='W'?'w':'l'}">${ch==='W'?'Win':'Loss'}</td>`).join('')+`<td class="mut">${pct(n/NSIM)}</td><td><b>${pct(a/n)}</b></td>${nByes?`<td>${pct(c/n)}</td>`:''}</tr>`}
-    h+='</table><small>Odds under each combination of your own results. Points-for tiebreaks are why the same record can produce different odds.</small>';
+    for(const [k,[n,a,c]] of rows){if(n/NSIM<0.001)continue;h+='<tr>'+[...k].map(ch=>`<td class="${ch==='W'?'w':'l'}">${ch==='W'?'Win':'Loss'}</td>`).join('')+`<td class="mut">${pct(n/NSIM)}</td><td><b>${pct(a/n)}</b></td>${nByes?`<td>${pct(c/n)}</td>`:''}</tr>`}
+    h+='</table><small>Odds under each combination of your own remaining results (combos under 0.1% likely are hidden). Points-for tiebreaks are why the same record can produce different odds.</small>';
     // root-for
     const rf=[];allG.forEach((g,gi)=>{if(g.a===i||g.b===i)return;const A=gc[gi],o=i*4;if(!A[o]||!A[o+2])return;
       const pa=A[o+1]/A[o],pb=A[o+3]/A[o+2];rf.push({wk:W[g.wi].w,a:g.a,b:g.b,pa,pb,d:Math.abs(pa-pb)})});
