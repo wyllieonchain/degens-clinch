@@ -146,14 +146,14 @@ async function main(){
     for(const [k,[n,a,c]] of rows){if(n/NSIM<0.001)continue;h+='<tr>'+[...k].map(ch=>`<td class="${ch==='W'?'w':'l'}">${ch==='W'?'Win':'Loss'}</td>`).join('')+`<td class="mut">${pct(n/NSIM)}</td><td><b>${pct(a/n)}</b></td>${nByes?`<td>${pct(c/n)}</td>`:''}</tr>`}
     h+='</table><small>Odds under each combination of your own remaining results (combos under 0.1% likely are hidden). Points-for tiebreaks are why the same record can produce different odds.</small>';
     // root-for
-    const rf=[];allG.forEach((g,gi)=>{if(g.a===i||g.b===i)return;const A=gc[gi],o=i*4;if(!A[o]||!A[o+2])return;
+    const rf=[];allG.forEach((g,gi)=>{if(g.a===i||g.b===i)return;const A=gc[gi],o=i*4;if(A[o]<NSIM*0.01||A[o+2]<NSIM*0.01)return;
       const pa=A[o+1]/A[o],pb=A[o+3]/A[o+2];rf.push({wk:W[g.wi].w,a:g.a,b:g.b,pa,pb,d:Math.abs(pa-pb)})});
     rf.sort((x,y)=>y.d-x.d);
     h+=`<h2 style="margin-top:16px">Who to root for</h2><table><tr><th>Week</th><th>Root for</th><th>Over</th><th>Your odds if they win</th><th>If they lose</th><th>Swing</th></tr>`;
     rf.filter(r=>r.d>=0.002).forEach(r=>{const good=r.pa>=r.pb?r.a:r.b,bad=good===r.a?r.b:r.a,pg=Math.max(r.pa,r.pb),pl=Math.min(r.pa,r.pb);
       h+=`<tr><td>${r.wk}</td><td class="w">${T[good].name}</td><td>${T[bad].name}</td><td>${pct(pg)}</td><td>${pct(pl)}</td><td>${(r.d*100).toFixed(1)} pts</td></tr>`});
-    if(!rf.some(r=>r.d>=0.002))h+='<tr><td colspan="6" class="mut">No other matchup moves your odds meaningfully.</td></tr>';
-    h+='</table>';
+    h+='</table><small>Only matchups still realistically in doubt (each side wins at least 1% of sims).</small>'
+    if(!rf.some(r=>r.d>=0.002))h+='<p class="mut">No other matchup moves your odds meaningfully.</p>';
     document.getElementById('team').innerHTML=h;
   }
   let def=order.find(i=>T[i].name===sel);if(def===undefined)def=order[0];selEl.value=def;renderTeam(def);
